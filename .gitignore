@@ -1,0 +1,17 @@
+# Raw source videos, extracted frame archives, and unoptimized keyframes
+clip*.mp4
+clip*frames.zip/
+k*.png
+g*.png
+e*.png
+Elevations.webp.png
+fixed windows.png
+partitions.webp.png
+cladding.webp.webp
+doors-railings.webp.webp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+__pycache__/

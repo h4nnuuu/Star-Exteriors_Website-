@@ -1,0 +1,97 @@
+{
+  "sequences": {
+    "hero": {
+      "name": "hero",
+      "count": 548,
+      "desktop": {
+        "path": "assets/frames/hero/",
+        "width": 1600,
+        "height": 900,
+        "poster": "assets/frames/hero/frame_0001.webp",
+        "sizeBytes": 73040308,
+        "sizeMB": 69.66
+      },
+      "mobile": {
+        "path": "assets/frames/hero-mobile/",
+        "width": 960,
+        "height": 540,
+        "poster": "assets/frames/hero-mobile/frame_0001.webp",
+        "sizeBytes": 26831506,
+        "sizeMB": 25.59
+      }
+    },
+    "glass": {
+      "name": "glass",
+      "count": 119,
+      "desktop": {
+        "path": "assets/frames/glass/",
+        "width": 1600,
+        "height": 900,
+        "poster": "assets/frames/glass/frame_0001.webp",
+        "sizeBytes": 13495828,
+        "sizeMB": 12.87
+      },
+      "mobile": {
+        "path": "assets/frames/glass-mobile/",
+        "width": 960,
+        "height": 540,
+        "poster": "assets/frames/glass-mobile/frame_0001.webp",
+        "sizeBytes": 5080910,
+        "sizeMB": 4.85
+      }
+    },
+    "dismantle": {
+      "name": "dismantle",
+      "count": 179,
+      "desktop": {
+        "path": "assets/frames/dismantle/",
+        "width": 1600,
+        "height": 900,
+        "poster": "assets/frames/dismantle/frame_0001.webp",
+        "sizeBytes": 11915696,
+        "sizeMB": 11.36
+      },
+      "mobile": {
+        "path": "assets/frames/dismantle-mobile/",
+        "width": 960,
+        "height": 540,
+        "poster": "assets/frames/dismantle-mobile/frame_0001.webp",
+        "sizeBytes": 4600360,
+        "sizeMB": 4.39
+      }
+    }
+  },
+  "heroBoundaryFramesDeduped": 0,
+  "services": {
+    "elevations": {
+      "path": "assets/services/elevations.webp",
+      "width": 1400,
+      "height": 788,
+      "sizeKB": 177.4
+    },
+    "fixed-windows": {
+      "path": "assets/services/fixed-windows.webp",
+      "width": 1400,
+      "height": 788,
+      "sizeKB": 161.2
+    },
+    "partitions": {
+      "path": "assets/services/partitions.webp",
+      "width": 1400,
+      "height": 788,
+      "sizeKB": 113.8
+    },
+    "cladding": {
+      "path": "assets/services/cladding.webp",
+      "width": 1400,
+      "height": 788,
+      "sizeKB": 154.2
+    },
+    "doors-railings": {
+      "path": "assets/services/doors-railings.webp",
+      "width": 1400,
+      "height": 788,
+      "sizeKB": 136.6
+    }
+  }
+}

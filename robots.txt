@@ -1,0 +1,6 @@
+# Staging default: disallow indexing until owner approves launch on starexteriors.in.
+# At approved launch, replace "Disallow: /" with "Allow: /" and remove noindex from index.html.
+User-agent: *
+Disallow: /
+
+Sitemap: https://starexteriors.in/sitemap.xml
