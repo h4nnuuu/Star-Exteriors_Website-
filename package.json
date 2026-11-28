@@ -1,0 +1,10 @@
+{
+  "name": "star-exteriors-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Star Exteriors (Star Aluminium Glass Works) static scrollytelling website",
+  "scripts": {
+    "build": "node --check config.js && node --check main.js && node -e \"const fs=require('fs'); for (const f of ['index.html','styles.css','main.js','config.js','assets/manifest.json']) { if (!fs.existsSync(f)) throw new Error('Missing ' + f); } console.log('Star Exteriors static build verified. Publish directory: .');\"",
+    "start": "python -m http.server 8080 --bind 127.0.0.1"
+  }
+}
