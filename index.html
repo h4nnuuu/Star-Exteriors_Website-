@@ -52,6 +52,20 @@
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
+  <!-- Cinematic Intro Overlay (replays on every page load/refresh, homepage loads behind it) -->
+  <div id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-label="Star Exteriors cinematic introduction">
+    <video id="intro-video"
+           class="intro-video"
+           autoplay
+           muted
+           playsinline
+           webkit-playsinline
+           preload="auto"
+           disablepictureinpicture></video>
+    <canvas id="intro-canvas" class="intro-canvas" aria-hidden="true" hidden></canvas>
+    <button type="button" id="skip-intro-btn" class="intro-skip-btn" aria-label="Skip introduction video">Skip Intro</button>
+  </div>
+
   <!-- Preloader: reveals on poster + initial batch or timeout, never blocks navigation -->
   <div id="preloader" class="preloader" aria-live="polite" aria-label="Loading site assets">
     <div class="preloader-inner">
@@ -72,20 +86,24 @@
   <!-- Subtle static film grain (disabled on reduced motion & low-power) -->
   <div class="film-grain" aria-hidden="true"></div>
 
-  <!-- Optional desktop-only custom cursor (disabled on touch & reduced motion) -->
+  <!-- Optional desktop-only radiating signal cursor (disabled on touch & reduced motion) -->
   <div id="custom-cursor" class="custom-cursor" aria-hidden="true">
     <span class="cursor-dot"></span>
-    <span class="cursor-outline">
-      <span class="cursor-label" id="cursor-label"></span>
-    </span>
+    <span class="cursor-outline"></span>
+    <span class="cursor-wave"></span>
+    <span class="cursor-wave"></span>
+    <span class="cursor-wave"></span>
   </div>
 
   <!-- Fixed Header Navigation -->
   <header id="site-header" class="site-header">
     <div class="header-inner">
       <a href="#hero" class="wordmark" aria-label="Star Exteriors home">
-        <img src="assets/logo.png" alt="Star Exteriors logo" class="brand-logo" width="32" height="30">
-        <span>STAR EXTERIORS</span>
+        <img src="assets/logo.png" alt="Star Exteriors logo" class="brand-logo" width="36" height="34">
+        <div class="brand-text-group">
+          <span class="brand-title">STAR EXTERIORS</span>
+          <span class="brand-tagline">Aluminium &amp; Glass Works</span>
+        </div>
       </a>
 
       <nav class="desktop-nav" aria-label="Primary navigation">
@@ -136,36 +154,44 @@
 
         <div class="hero-chapters">
           <article class="hero-chapter is-active" data-start="0" data-end="0.18" data-chapter="01">
-            <p class="chapter-kicker">STAR EXTERIORS</p>
-            <h1 class="display-title">
+            <p class="chapter-kicker"><span class="kicker-line" aria-hidden="true"></span><span class="kicker-text">STAR EXTERIORS</span></p>
+            <h1 class="display-title hero-main-title">
               <span class="line-reveal"><span>Architecture,</span></span>
-              <span class="line-reveal"><span>refined in glass.</span></span>
+              <span class="line-reveal"><span>refined in</span></span>
+              <span class="line-reveal"><span>glass.</span></span>
             </h1>
-            <p class="chapter-sub">Scroll to explore.</p>
+            <p class="chapter-lead">Precision in aluminium. Excellence in glass.</p>
+            <div class="chapter-sub scroll-indicator">
+              <span class="scroll-indicator-bar" aria-hidden="true"></span>
+              <span>Scroll to explore</span>
+            </div>
           </article>
 
           <article class="hero-chapter" data-start="0.24" data-end="0.42" data-chapter="02">
-            <p class="chapter-kicker">02 / STRUCTURAL FRAMING</p>
+            <p class="chapter-kicker"><span class="kicker-line" aria-hidden="true"></span><span class="kicker-text">02 / STRUCTURAL FRAMING</span></p>
             <h2 class="display-title">
               <span class="line-reveal"><span>Every detail begins</span></span>
               <span class="line-reveal"><span>with precision.</span></span>
             </h2>
+            <p class="chapter-lead">Engineered profiles designed for extreme architectural rigidity and wind resilience.</p>
           </article>
 
           <article class="hero-chapter" data-start="0.48" data-end="0.72" data-chapter="03">
-            <p class="chapter-kicker">03 / SAPPHIRE GLAZING</p>
+            <p class="chapter-kicker"><span class="kicker-line" aria-hidden="true"></span><span class="kicker-text">03 / SAPPHIRE GLAZING</span></p>
             <h2 class="display-title">
               <span class="line-reveal"><span>Transforming structures</span></span>
               <span class="line-reveal"><span>into statements.</span></span>
             </h2>
+            <p class="chapter-lead">High-performance sapphire glass providing solar control, sound insulation and pure optical clarity.</p>
           </article>
 
           <article class="hero-chapter" data-start="0.80" data-end="1.0" data-chapter="04">
-            <p class="chapter-kicker">04 / VIJAYAWADA, ANDHRA PRADESH</p>
+            <p class="chapter-kicker"><span class="kicker-line" aria-hidden="true"></span><span class="kicker-text">04 / VIJAYAWADA, ANDHRA PRADESH</span></p>
             <h2 class="display-title">
               <span class="line-reveal"><span>Aluminium. Glass.</span></span>
               <span class="line-reveal"><span>Architecture.</span></span>
             </h2>
+            <p class="chapter-lead">Transforming commercial facades and prestige residences across Andhra Pradesh.</p>
             <div class="chapter-actions">
               <a href="#services" class="btn btn-secondary" data-cursor="VIEW">Explore services</a>
               <a href="#contact" class="btn btn-primary" data-cursor="EXPLORE">Get a quote</a>
@@ -189,28 +215,69 @@
       </div>
     </section>
 
-    <!-- SECTION 3: GLASS FRACTURE (Pinned Scrollytelling) -->
-    <section id="glass" class="scene-wrapper scene-glass" data-scene="glass" aria-label="Glass breaking sequence">
-      <div class="scene-stage">
-        <canvas id="canvas-glass" class="scene-canvas" aria-hidden="true"></canvas>
-        <img id="fallback-glass" class="scene-fallback" src="assets/frames/glass/frame_0119.webp" alt="Sapphire architectural glass pane fracturing into suspended fragments" loading="lazy">
-
-        <div class="scene-hud glass-hud">
-          <div class="hud-top">
-            <span class="hud-tag">03 / MATERIAL FRACTURE</span>
-            <span class="hud-label-chip">Artistic CGI visualization</span>
-          </div>
-          <div class="scene-progress-track" aria-hidden="true">
-            <div class="scene-progress-fill" id="progress-glass"></div>
-          </div>
+    <!-- SECTION 3: OUR IMPACT IN NUMBERS -->
+    <section id="impact" class="section-impact" aria-labelledby="impact-title">
+      <div class="container impact-container">
+        <div class="impact-header">
+          <p class="impact-eyebrow"><span class="eyebrow-accent" aria-hidden="true"></span>STAR EXTERIORS</p>
+          <h2 id="impact-title" class="impact-title">OUR IMPACT IN NUMBERS</h2>
+          <div class="impact-divider" aria-hidden="true"></div>
+          <p class="impact-statement">Built on experience. Driven by precision. Trusted by customers.</p>
         </div>
 
-        <div class="glass-overlay">
-          <h2 class="display-title display-title--md">
-            <span class="line-reveal"><span>From vision</span></span>
-            <span class="line-reveal"><span>to precision.</span></span>
-          </h2>
-          <p class="glass-caption">Scroll downward to break the sapphire pane; scroll upward to reverse.</p>
+        <div id="impact-grid" class="impact-grid">
+          <!-- Rendered dynamically by main.js from STAR_CONFIG.impactStatistics -->
+          <div class="impact-card" data-stat-id="projects">
+            <div class="impact-circle-wrap">
+              <svg class="impact-svg" viewBox="0 0 160 160" width="160" height="160" aria-hidden="true">
+                <circle class="impact-ring-bg" cx="80" cy="80" r="70"></circle>
+                <circle class="impact-ring-fill" cx="80" cy="80" r="70"></circle>
+              </svg>
+              <div class="impact-number-wrap">
+                <span class="impact-number" data-target="10000" data-format="compact" data-suffix="+">10K+</span>
+              </div>
+            </div>
+            <p class="impact-label">Projects &amp; Installations</p>
+          </div>
+
+          <div class="impact-card" data-stat-id="experience">
+            <div class="impact-circle-wrap">
+              <svg class="impact-svg" viewBox="0 0 160 160" width="160" height="160" aria-hidden="true">
+                <circle class="impact-ring-bg" cx="80" cy="80" r="70"></circle>
+                <circle class="impact-ring-fill" cx="80" cy="80" r="70"></circle>
+              </svg>
+              <div class="impact-number-wrap">
+                <span class="impact-number" data-target="15" data-format="standard" data-suffix="+">15+</span>
+              </div>
+            </div>
+            <p class="impact-label">Years of Experience</p>
+          </div>
+
+          <div class="impact-card" data-stat-id="customers">
+            <div class="impact-circle-wrap">
+              <svg class="impact-svg" viewBox="0 0 160 160" width="160" height="160" aria-hidden="true">
+                <circle class="impact-ring-bg" cx="80" cy="80" r="70"></circle>
+                <circle class="impact-ring-fill" cx="80" cy="80" r="70"></circle>
+              </svg>
+              <div class="impact-number-wrap">
+                <span class="impact-number" data-target="1000" data-format="thousands" data-suffix="s">1,000s</span>
+              </div>
+            </div>
+            <p class="impact-label">Customers Served</p>
+          </div>
+
+          <div class="impact-card" data-stat-id="reviews">
+            <div class="impact-circle-wrap">
+              <svg class="impact-svg" viewBox="0 0 160 160" width="160" height="160" aria-hidden="true">
+                <circle class="impact-ring-bg" cx="80" cy="80" r="70"></circle>
+                <circle class="impact-ring-fill" cx="80" cy="80" r="70"></circle>
+              </svg>
+              <div class="impact-number-wrap">
+                <span class="impact-number" data-target="100" data-format="standard" data-suffix="+">100+</span>
+              </div>
+            </div>
+            <p class="impact-label">Google Reviews</p>
+          </div>
         </div>
       </div>
     </section>
@@ -428,8 +495,11 @@
     <div class="container footer-grid">
       <div class="footer-brand">
         <div class="footer-wordmark">
-          <img src="assets/logo.png" alt="Star Exteriors logo" class="brand-logo" width="28" height="26">
-          <span>STAR EXTERIORS</span>
+          <img src="assets/logo.png" alt="Star Exteriors logo" class="brand-logo" width="32" height="30">
+          <div class="brand-text-group">
+            <span class="brand-title">STAR EXTERIORS</span>
+            <span class="brand-tagline">Aluminium &amp; Glass Works</span>
+          </div>
         </div>
         <p class="footer-legal">Star Aluminium Glass Works &middot; 41-1/18-1, NH 16 Service Rd, Krishna Lanka, Vijayawada, Andhra Pradesh 520013</p>
         <p class="footer-copy">&copy; 2026 Star Exteriors. All rights reserved.</p>
@@ -449,6 +519,102 @@
 
   <!-- Mobile sticky bar: populated only for configured actions -->
   <div id="mobile-sticky-bar" class="mobile-sticky-bar" aria-label="Quick contact actions"></div>
+
+  <!-- Architectural Glassmorphism Customer Enquiry Popup (auto-opens at 7s, once per session) -->
+  <div id="enquiry-popup-backdrop" class="enquiry-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-heading" hidden>
+    <div class="enquiry-modal" id="enquiry-modal">
+      <div class="enquiry-bg-poster" aria-hidden="true"></div>
+      <div class="enquiry-bg-scrim" aria-hidden="true"></div>
+
+      <button type="button" id="popup-close-btn" class="enquiry-close" aria-label="Close enquiry popup">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <div class="enquiry-content">
+        <!-- Top-Center Official Branding -->
+        <div class="popup-brand-center">
+          <img src="assets/logo.png" alt="Star Exteriors logo" class="popup-logo" width="40" height="37">
+          <span class="popup-brand-name">STAR EXTERIORS</span>
+          <span class="popup-brand-tag">Aluminium &amp; Glass Works</span>
+        </div>
+
+        <div id="popup-form-view">
+          <div class="popup-warranty-head">
+            <p class="popup-warranty-title">1 YEAR WARRANTY</p>
+            <p class="popup-warranty-sub">On Our Work &middot; <em>T&amp;C Apply</em></p>
+            <h2 id="popup-heading" class="popup-title">Request a Free Quote</h2>
+          </div>
+
+          <form id="popup-enquiry-form" class="popup-form" novalidate>
+            <div class="popup-field">
+              <label for="popup-name">Full Name <span aria-hidden="true">*</span></label>
+              <input type="text" id="popup-name" name="name" autocomplete="name" required placeholder="Enter your full name">
+              <p class="popup-error" id="popup-error-name" role="alert"></p>
+            </div>
+
+            <div class="popup-row">
+              <div class="popup-field">
+                <label for="popup-phone">Mobile Number (+91) <span aria-hidden="true">*</span></label>
+                <div class="popup-phone-wrap">
+                  <span class="popup-country-code" aria-hidden="true">+91</span>
+                  <input type="tel" id="popup-phone" name="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" required placeholder="98XXXXXXXX">
+                </div>
+                <p class="popup-error" id="popup-error-phone" role="alert"></p>
+              </div>
+
+              <div class="popup-field">
+                <label for="popup-location">Project Location <span aria-hidden="true">*</span></label>
+                <input type="text" id="popup-location" name="location" required placeholder="Enter your area or city">
+                <p class="popup-error" id="popup-error-location" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="popup-field">
+              <label for="popup-purpose">Purpose of Work <span aria-hidden="true">*</span></label>
+              <select id="popup-purpose" name="purpose" required></select>
+              <p class="popup-error" id="popup-error-purpose" role="alert"></p>
+            </div>
+
+            <div class="popup-field">
+              <label for="popup-details">Additional Project Details</label>
+              <textarea id="popup-details" name="details" rows="2" placeholder="Tell us more about your project requirements."></textarea>
+            </div>
+
+            <div class="hp-field" aria-hidden="true">
+              <label for="popup-hp">Leave blank</label>
+              <input type="text" id="popup-hp" name="company_website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <button type="submit" id="popup-submit-btn" class="popup-submit-btn">
+              <span id="popup-submit-text">REQUEST A FREE QUOTE</span>
+              <svg class="popup-submit-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 10h12M11 5l5 5-5 5"/>
+              </svg>
+            </button>
+
+            <p class="popup-privacy">Your information will only be used to respond to your enquiry.</p>
+
+            <div id="popup-status" class="popup-status" role="status" aria-live="polite" hidden></div>
+          </form>
+        </div>
+
+        <!-- Success View (only shown after confirmed backend HTTP 2xx) -->
+        <div id="popup-success-view" class="popup-success-view" hidden>
+          <div class="popup-check-circle" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+              <path class="popup-check-path" d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          <h3 class="popup-success-title">Thank You for Choosing Star Exteriors!</h3>
+          <p class="popup-success-msg">Thank you for contacting Star Exteriors! Your enquiry has been received successfully. Our team will contact you shortly.</p>
+          <p class="popup-ref" id="popup-ref-id"></p>
+          <button type="button" id="popup-continue-btn" class="popup-submit-btn">Continue Exploring</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="main.js"></script>

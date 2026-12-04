@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Star Exteriors Admin | Enquiry Dashboard</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0057B8">
+
+  <!-- iOS 16.4+ Home Screen Web App support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Star Admin">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <link rel="icon" href="/assets/icons/icon-192.png" type="image/png">
+  <link rel="manifest" href="/admin/manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <main class="admin-shell">
+    <section class="admin-card">
+      <header class="admin-header">
+        <div class="admin-brand">
+          <img src="/assets/logo.png" alt="Star Exteriors logo" class="admin-logo" width="40" height="37">
+          <div>
+            <h1 class="admin-title">STAR EXTERIORS</h1>
+            <p class="admin-sub">Customer Enquiry Dashboard</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <span id="auth-pill" class="status-pill is-muted">SIGNED OUT</span>
+          <button type="button" id="settings-toggle-btn" class="icon-btn" aria-expanded="false" aria-controls="settings-panel" hidden>Settings</button>
+        </div>
+      </header>
+
+      <div id="ios-install-banner" class="notice-banner" hidden>
+        <strong>iPhone / iPad Push Requirement:</strong> Tap Share &rarr; <em>Add to Home Screen</em>, then open <strong>Star Admin</strong> from your Home Screen to enable push notifications.
+      </div>
+
+      <div id="config-warning-banner" class="notice-banner is-warn" hidden>
+        Firebase Web Config / VAPID public key is not configured yet in <code>admin/firebase-config.js</code>.
+      </div>
+
+      <!-- Signed-out View -->
+      <div id="view-signed-out" class="admin-panel">
+        <p class="panel-lead">Authorized access is restricted to <strong>starexteriorworks@gmail.com</strong>.</p>
+        <button type="button" id="google-signin-btn" class="btn btn-primary">Sign in with Google</button>
+      </div>
+
+      <!-- Signed-in Dashboard View -->
+      <div id="view-signed-in" class="admin-panel" hidden>
+        <!-- Collapsible Device & Notification Settings Section -->
+        <section id="settings-panel" class="settings-panel" hidden>
+          <div class="settings-head">
+            <h2 class="section-heading">Notification &amp; Device Settings</h2>
+            <span class="settings-email" id="admin-email">—</span>
+          </div>
+          <div class="info-grid">
+            <div class="info-row">
+              <span class="info-key">Permission</span>
+              <span class="info-val" id="perm-status">Checking...</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Device Registration</span>
+              <span class="info-val" id="reg-status">Not registered</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Device Label</span>
+              <input type="text" id="device-label-input" class="admin-input" placeholder="e.g., Owner iPhone" maxlength="48">
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button type="button" id="enable-push-btn" class="btn btn-primary">Enable Notifications</button>
+            <div class="action-row">
+              <button type="button" id="renew-token-btn" class="btn btn-secondary" disabled>Renew Token</button>
+              <button type="button" id="test-push-btn" class="btn btn-secondary" disabled>Send Test Notification</button>
+            </div>
+            <div class="action-row">
+              <button type="button" id="remove-device-btn" class="btn btn-danger" disabled>Remove Device</button>
+              <button type="button" id="signout-btn" class="btn btn-ghost">Sign Out</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Summary Counters -->
+        <div class="stats-grid" aria-label="Enquiry summary">
+          <div class="stat-tile">
+            <span class="stat-num" id="count-total">—</span>
+            <span class="stat-lbl">Total</span>
+          </div>
+          <div class="stat-tile is-new">
+            <span class="stat-num" id="count-new">—</span>
+            <span class="stat-lbl">New</span>
+          </div>
+          <div class="stat-tile is-contacted">
+            <span class="stat-num" id="count-contacted">—</span>
+            <span class="stat-lbl">Contacted</span>
+          </div>
+          <div class="stat-tile is-completed">
+            <span class="stat-num" id="count-completed">—</span>
+            <span class="stat-lbl">Completed</span>
+          </div>
+        </div>
+
+        <!-- Search, Status Filters & Refresh -->
+        <div class="toolbar">
+          <div class="search-row">
+            <input type="search" id="search-input" class="search-input" placeholder="Search name, phone, location, purpose or ID...">
+            <button type="button" id="refresh-btn" class="refresh-btn">Refresh</button>
+          </div>
+          <div class="filter-pills" role="tablist" aria-label="Filter enquiries by status">
+            <button type="button" class="filter-pill is-active" data-filter="All">All</button>
+            <button type="button" class="filter-pill" data-filter="New">New</button>
+            <button type="button" class="filter-pill" data-filter="Contacted">Contacted</button>
+            <button type="button" class="filter-pill" data-filter="In Progress">In Progress</button>
+            <button type="button" class="filter-pill" data-filter="Completed">Completed</button>
+          </div>
+          <div class="sync-meta">
+            <span id="last-sync">Syncing enquiries...</span>
+            <span>Auto-refresh: 30s</span>
+          </div>
+        </div>
+
+        <div id="admin-status" class="admin-status" role="status" aria-live="polite" hidden></div>
+
+        <!-- Real Enquiries List -->
+        <div id="enquiries-list" class="enquiries-list"></div>
+      </div>
+
+      <footer class="admin-footer">
+        <span>Lock-screen notifications hide customer personal details.</span>
+        <a href="/">Public Website</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="/admin/firebase-config.js"></script>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

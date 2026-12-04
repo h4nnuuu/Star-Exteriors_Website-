@@ -1,6 +1,13 @@
 services:
   - type: web
     name: star-exteriors-website
-    runtime: static
+    runtime: node
     buildCommand: npm install && npm run build
-    staticPublishPath: .
+    startCommand: node server.js
+    envVars:
+      - key: APPS_SCRIPT_URL
+        sync: false
+      - key: BACKEND_SECRET
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false

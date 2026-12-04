@@ -10,6 +10,28 @@ partitions.webp.png
 cladding.webp.webp
 doors-railings.webp.webp
 
+# Environment secrets & local Python/AI tooling
+.env
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+*service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+password.txt
+firebase-config.txt
+Web App URL.txt
+Star Exteriors Backend URL.txt
+function testSpreadsheetConnection(.txt
+star web needs.txt
+star-intro.mov.mov
+Start Animation/
+.venv-ai/
+backups/
+star-exteriors-ready/
+
 # OS & editor files
 .DS_Store
 Thumbs.db

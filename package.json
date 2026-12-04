@@ -4,7 +4,10 @@
   "private": true,
   "description": "Star Exteriors (Star Aluminium Glass Works) static scrollytelling website",
   "scripts": {
-    "build": "node --check config.js && node --check main.js && node -e \"const fs=require('fs'); for (const f of ['index.html','styles.css','main.js','config.js','assets/manifest.json']) { if (!fs.existsSync(f)) throw new Error('Missing ' + f); } console.log('Star Exteriors static build verified. Publish directory: .');\"",
-    "start": "python -m http.server 8080 --bind 127.0.0.1"
+    "build": "node --check server.js && node --check config.js && node --check main.js && node --check admin/firebase-config.js && node --check admin/admin.js && node --check admin/firebase-messaging-sw.js && node -e \"const fs=require('fs'); for (const f of ['index.html','styles.css','main.js','config.js','server.js','admin/notifications.html','admin/manifest.webmanifest','assets/manifest.json','assets/warranty-poster.webp','assets/icons/icon-192.png','assets/icons/icon-512.png','assets/video/intro-desktop.mp4','assets/video/intro-mobile.mp4']) { if (!fs.existsSync(f)) throw new Error('Missing ' + f); } console.log('Star Exteriors build verified.');\"",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

@@ -13,6 +13,37 @@ window.STAR_CONFIG = {
     domain: "https://starexteriors.in/"
   },
 
+  intro: {
+    desktopVideo: "assets/video/intro-desktop.mp4",
+    mobileVideo: "assets/video/intro-mobile.mp4",
+    desktopFallbackPath: "assets/frames/intro-desktop/",
+    mobileFallbackPath: "assets/frames/intro-mobile/",
+    fallbackCount: 57,
+    fps: 30,
+    transitionMs: 350,
+    startTimeoutMs: 3500
+  },
+
+  enquiryPopup: {
+    delayMs: 7000,
+    sessionKey: "star_enquiry_popup_seen",
+    warrantyPoster: "assets/warranty-poster.webp",
+    purposes: [
+      "Structural Glazing / Glass Elevation",
+      "Aluminium Fixed Windows",
+      "Aluminium Sliding Windows",
+      "Aluminium Doors",
+      "Glass Partitions",
+      "ACP Cladding",
+      "Toughened Glass Doors",
+      "Glass Railings",
+      "Commercial Exterior Works",
+      "Residential Exterior Works",
+      "Repair and Maintenance",
+      "Other Requirements"
+    ]
+  },
+
   // Actual counts, paths, dimensions, and posters from assets/manifest.json
   sequences: {
     hero: {
@@ -25,22 +56,8 @@ window.STAR_CONFIG = {
       mobileHeightPx: 540,
       poster: "assets/frames/hero/frame_0001.webp",
       mobilePoster: "assets/frames/hero-mobile/frame_0001.webp",
-      desktopHeight: "420vh",
-      mobileHeight: "260vh"
-    },
-    glass: {
-      count: 119,
-      reverse: true,
-      desktopPath: "assets/frames/glass/",
-      mobilePath: "assets/frames/glass-mobile/",
-      desktopWidth: 1600,
-      desktopHeightPx: 900,
-      mobileWidth: 960,
-      mobileHeightPx: 540,
-      poster: "assets/frames/glass/frame_0119.webp",
-      mobilePoster: "assets/frames/glass-mobile/frame_0119.webp",
-      desktopHeight: "220vh",
-      mobileHeight: "160vh"
+      desktopHeight: "750vh",
+      mobileHeight: "750vh"
     },
     dismantle: {
       count: 179,
@@ -56,6 +73,42 @@ window.STAR_CONFIG = {
       mobileHeight: "200vh"
     }
   },
+
+  // Business Impact in Numbers statistics configuration
+  impactStatistics: [
+    {
+      id: "projects",
+      targetValue: 10000,
+      displayFormat: "compact", // e.g., 10K+
+      suffix: "+",
+      label: "Projects & Installations",
+      strokeRatio: 0.92 // Decorative ring progress percentage (0 to 1)
+    },
+    {
+      id: "experience",
+      targetValue: 15,
+      displayFormat: "standard", // e.g., 15+
+      suffix: "+",
+      label: "Years of Experience",
+      strokeRatio: 0.85
+    },
+    {
+      id: "customers",
+      targetValue: 1000,
+      displayFormat: "thousands", // e.g., 1,000s
+      suffix: "s",
+      label: "Customers Served",
+      strokeRatio: 0.88
+    },
+    {
+      id: "reviews",
+      targetValue: 100,
+      displayFormat: "standard", // e.g., 100+
+      suffix: "+",
+      label: "Google Reviews",
+      strokeRatio: 0.95
+    }
+  ],
 
   // Coordinates (% of stage) aligned to exploded components in dismantle/frame_0179.webp
   dismantleCallouts: [
@@ -185,7 +238,7 @@ window.STAR_CONFIG = {
     reviewsUrl: "https://www.google.com/search?q=Star+Aluminium+Glass+Works",
     email: "",            // Add verified business email if available
     mapUrl: "https://www.google.com/maps?cid=14802581579877989944",
-    enquiryEndpoint: "",  // Add verified HTTPS POST endpoint (e.g. Google Apps Script Web App)
+    enquiryEndpoint: "/api/enquiry",
     supportsFileUpload: false
   }
 };

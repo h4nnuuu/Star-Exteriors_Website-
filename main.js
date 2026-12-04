@@ -41,30 +41,280 @@
     preloader.classList.add("is-done");
   }
 
-  /* ---------- Custom Desktop Cursor ---------- */
-  (function initCursor() {
-    if (prefersReducedMotion || isTouch) return;
-    const cursor = document.getElementById("custom-cursor");
-    const labelEl = document.getElementById("cursor-label");
-    if (!cursor || !labelEl) return;
+  /* ---------- Disable Automatic Scroll Restoration & Reset to Top ---------- */
+  if ("scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+  window.scrollTo(0, 0);
 
-    let active = false;
-    window.addEventListener("mousemove", (e) => {
-      if (!active) {
-        active = true;
-        document.body.classList.add("has-custom-cursor");
+  /* ---------- Cinematic Intro Video Overlay (Replays on Every Refresh) ---------- */
+  (function initIntro() {
+    const overlay = document.getElementById("intro-overlay");
+    const video = document.getElementById("intro-video");
+    const canvas = document.getElementById("intro-canvas");
+    const skipBtn = document.getElementById("skip-intro-btn");
+    const introCfg = CFG.intro || {};
+    const transitionMs = introCfg.transitionMs || 350;
+    const startTimeoutMs = introCfg.startTimeoutMs || 3500;
+
+    if (!overlay || !video) return;
+
+    if (prefersReducedMotion) {
+      overlay.remove();
+      return;
+    }
+
+    document.documentElement.classList.add("intro-active");
+    overlay.hidden = false;
+
+    const isPortrait = window.innerHeight > window.innerWidth || window.innerWidth < 768;
+    const selectedVideo = isPortrait
+      ? (introCfg.mobileVideo || "assets/video/intro-mobile.mp4")
+      : (introCfg.desktopVideo || "assets/video/intro-desktop.mp4");
+    const fallbackFolder = isPortrait
+      ? (introCfg.mobileFallbackPath || "assets/frames/intro-mobile/")
+      : (introCfg.desktopFallbackPath || "assets/frames/intro-desktop/");
+    const fallbackCount = introCfg.fallbackCount || 57;
+    const fps = introCfg.fps || 30;
+
+    let finished = false;
+    let fallbackStarted = false;
+    let startTimer = null;
+
+    function finishIntro() {
+      if (finished) return;
+      finished = true;
+      if (startTimer) clearTimeout(startTimer);
+      window.scrollTo(0, 0);
+      overlay.classList.add("is-leaving");
+      dismissPreloader();
+      setTimeout(() => {
+        document.documentElement.classList.remove("intro-active");
+        try { video.pause(); } catch { }
+        overlay.remove();
+      }, transitionMs);
+    }
+
+    function playCanvasFallback() {
+      if (finished || fallbackStarted) return;
+      fallbackStarted = true;
+      if (startTimer) clearTimeout(startTimer);
+
+      if (!canvas) {
+        finishIntro();
+        return;
       }
-      cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
 
-      const target = e.target.closest("[data-cursor], a, button");
-      if (target) {
-        const txt = target.getAttribute("data-cursor") || "VIEW";
-        labelEl.textContent = txt;
-        cursor.classList.add("is-interactive");
-      } else {
-        cursor.classList.remove("is-interactive");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) {
+        finishIntro();
+        return;
+      }
+
+      video.hidden = true;
+      try { video.pause(); } catch { }
+      canvas.hidden = false;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(overlay.clientWidth * dpr);
+      canvas.height = Math.round(overlay.clientHeight * dpr);
+
+      const imgs = new Array(fallbackCount);
+      let loaded = 0;
+      let failed = 0;
+
+      for (let i = 0; i < fallbackCount; i++) {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = `${fallbackFolder}frame_${pad4(i + 1)}.webp`;
+        img.onload = () => {
+          loaded += 1;
+          imgs[i] = img;
+          if (i === 0) startCanvasLoop();
+        };
+        img.onerror = () => {
+          failed += 1;
+          if (failed > 5 && loaded === 0) finishIntro();
+        };
+      }
+
+      let loopStarted = false;
+      function startCanvasLoop() {
+        if (loopStarted || finished) return;
+        loopStarted = true;
+        const startTime = performance.now();
+        const frameDuration = 1000 / fps;
+
+        function step(now) {
+          if (finished) return;
+          const idx = Math.floor((now - startTime) / frameDuration);
+          if (idx >= fallbackCount) {
+            finishIntro();
+            return;
+          }
+          const img = imgs[idx] || imgs.find(Boolean);
+          if (img && img.naturalWidth) {
+            const cw = canvas.width;
+            const ch = canvas.height;
+            const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+            const dw = img.naturalWidth * scale;
+            const dh = img.naturalHeight * scale;
+            ctx.drawImage(img, (cw - dw) * 0.5, (ch - dh) * 0.5, dw, dh);
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+    }
+
+    // Configure muted inline playback attributes before setting src & calling play()
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.loop = false;
+    video.controls = false;
+    video.playbackRate = 1;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.src = selectedVideo;
+
+    startTimer = setTimeout(() => {
+      if (!finished && video.paused) {
+        playCanvasFallback();
+      }
+    }, startTimeoutMs);
+
+    video.addEventListener("loadedmetadata", () => {
+      try { video.currentTime = 0; } catch { }
+    }, { once: true });
+
+    video.addEventListener("playing", () => {
+      if (startTimer) clearTimeout(startTimer);
+    }, { once: true });
+
+    video.addEventListener("ended", finishIntro, { once: true });
+    video.addEventListener("error", playCanvasFallback, { once: true });
+
+    if (skipBtn) {
+      skipBtn.addEventListener("click", finishIntro);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !finished) {
+        finishIntro();
+      }
+    });
+
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        playCanvasFallback();
+      });
+    }
+  })();
+
+  /* ---------- Radiating Signal Cursor (Desktop) & Touch Ripple (Mobile) ---------- */
+  (function initSignalInteractions() {
+    if (prefersReducedMotion) return;
+
+    const INTERACTIVE_SELECTOR = "a, button, .service-trigger, .service-slide, .project-card, .tint-btn, .menu-toggle, .mobile-nav-link";
+    const EXCLUDED_SELECTOR = "input, select, textarea";
+
+    // Desktop radiating signal cursor
+    const cursor = document.getElementById("custom-cursor");
+    if (cursor && !isTouch) {
+      let active = false;
+      let idleTimer = null;
+
+      function updateInteractiveState(targetEl) {
+        const isExcluded = targetEl && targetEl.closest(EXCLUDED_SELECTOR);
+        const target = !isExcluded && targetEl && targetEl.closest(INTERACTIVE_SELECTOR);
+        cursor.classList.toggle("is-interactive", Boolean(target));
+      }
+
+      window.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        if (!active) {
+          active = true;
+          document.body.classList.add("has-custom-cursor");
+        }
+        cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+        cursor.classList.remove("is-idle");
+
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          cursor.classList.add("is-idle");
+        }, 3000);
+
+        updateInteractiveState(e.target);
+      }, { passive: true });
+
+      document.addEventListener("pointerover", (e) => {
+        if (e.pointerType === "mouse") updateInteractiveState(e.target);
+      }, { passive: true });
+
+      document.addEventListener("pointerout", (e) => {
+        if (e.pointerType === "mouse" && !e.relatedTarget) {
+          cursor.classList.remove("is-interactive");
+        }
+      }, { passive: true });
+    }
+
+    // Mobile touch-activated radiating signal (Pointer Events)
+    let pendingTap = null;
+
+    function spawnTouchRipple(x, y) {
+      for (let i = 0; i < 3; i++) {
+        const ring = document.createElement("span");
+        ring.className = "touch-ripple-ring";
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        ring.style.animationDelay = `${i * 180}ms`;
+        document.body.appendChild(ring);
+
+        const cleanup = () => ring.remove();
+        ring.addEventListener("animationend", cleanup, { once: true });
+        setTimeout(cleanup, 1500 + i * 180 + 100);
+      }
+    }
+
+    document.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || !e.isPrimary) return;
+      if (e.target.closest(EXCLUDED_SELECTOR)) {
+        pendingTap = null;
+        return;
+      }
+      const target = e.target.closest(INTERACTIVE_SELECTOR);
+      if (!target) {
+        pendingTap = null;
+        return;
+      }
+      pendingTap = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        time: performance.now()
+      };
+    }, { passive: true });
+
+    document.addEventListener("pointerup", (e) => {
+      if (!pendingTap || e.pointerId !== pendingTap.id) return;
+      const dx = e.clientX - pendingTap.x;
+      const dy = e.clientY - pendingTap.y;
+      const elapsed = performance.now() - pendingTap.time;
+      const tapX = e.clientX;
+      const tapY = e.clientY;
+      pendingTap = null;
+
+      // Distinguish deliberate tap from scroll/swipe
+      if (Math.hypot(dx, dy) < 12 && elapsed < 500) {
+        spawnTouchRipple(tapX, tapY);
       }
     }, { passive: true });
+
+    document.addEventListener("pointercancel", () => { pendingTap = null; }, { passive: true });
+    window.addEventListener("scroll", () => { pendingTap = null; }, { passive: true });
   })();
 
   /* ---------- Mobile Menu ---------- */
@@ -225,8 +475,10 @@
       return Promise.all(tasks);
     }
 
-    prefetchNearby(centerIndex) {
-      const offsets = [0, 1, -1, 2, -2, 4, -4, 6];
+    prefetchNearby(centerIndex, direction = 1) {
+      const offsets = direction >= 0
+        ? [0, 1, 2, 3, -1, 5, 8, -2, -4]
+        : [0, -1, -2, -3, 1, -5, -8, 2, 4];
       for (const offset of offsets) {
         const idx = centerIndex + offset;
         if (idx >= 0 && idx < this.cfg.count && !this.cache.has(idx) && !this.pending.has(idx)) {
@@ -256,7 +508,10 @@
       const w = Math.round(this.stage.clientWidth * dpr);
       const h = Math.round(this.stage.clientHeight * dpr);
       if (w <= 0 || h <= 0) return false;
-      if (this.canvas.width !== w || this.canvas.height !== h) {
+      // On mobile, ignore minor vertical address-bar height shifts so the building never zooms while scrolling
+      const isMobile = window.innerWidth < 768;
+      const heightChangedSignificantly = Math.abs(this.canvas.height - h) > Math.round(160 * dpr);
+      if (this.canvas.width !== w || (!isMobile && this.canvas.height !== h) || (isMobile && heightChangedSignificantly)) {
         this.canvas.width = w;
         this.canvas.height = h;
         this.lastW = w;
@@ -279,24 +534,56 @@
       const iw = img.naturalWidth;
       const ih = img.naturalHeight;
 
-      this.ctx.fillStyle = "#07080A";
+      this.ctx.fillStyle = "#08090B";
       this.ctx.fillRect(0, 0, cw, ch);
 
       const isPortrait = ch > cw;
-      const scale = isPortrait
-        ? Math.min(cw / iw, ch / ih)   // contain-fit portrait with dark letterbox
-        : Math.max(cw / iw, ch / ih);  // cover-fit landscape/desktop
+      const isMobileHero = this.key === "hero" && isPortrait;
 
-      const dw = iw * scale;
-      const dh = ih * scale;
-      const dx = (cw - dw) * 0.5;
-      const dy = isPortrait ? (ch - dh) * 0.5 : (ch - dh) * 0.48;
+      if (isMobileHero) {
+        // Zoomed-out framing (~70% of 16:9 width) showing full roofline, facade & entrance without distortion
+        const scale = (cw / iw) * 1.42;
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (cw - dw) * 0.62;
+        const dy = (ch - dh) * 0.44;
 
-      this.ctx.drawImage(img, dx, dy, dw, dh);
+        // Extend top sky softly without stretching lower-right ground artifacts
+        if (dy > 0) {
+          this.ctx.drawImage(img, 0, 0, iw, 2, dx, 0, dw, dy + 2);
+          const topFade = this.ctx.createLinearGradient(0, 0, 0, dy + 16);
+          topFade.addColorStop(0, "rgba(8, 9, 11, 0.75)");
+          topFade.addColorStop(1, "rgba(8, 9, 11, 0)");
+          this.ctx.fillStyle = topFade;
+          this.ctx.fillRect(0, 0, cw, dy + 16);
+        }
+
+        this.ctx.drawImage(img, dx, dy, dw, dh);
+
+        // Seamlessly feather the bottom edge into #08090B asphalt (no stretched hedge/curb streaks)
+        const featherH = Math.round(dh * 0.12);
+        const bottomStart = dy + dh - featherH;
+        const bottomFade = this.ctx.createLinearGradient(0, bottomStart, 0, dy + dh);
+        bottomFade.addColorStop(0, "rgba(8, 9, 11, 0)");
+        bottomFade.addColorStop(1, "#08090B");
+        this.ctx.fillStyle = bottomFade;
+        this.ctx.fillRect(0, bottomStart, cw, ch - bottomStart);
+      } else {
+        const scale = isPortrait
+          ? Math.min(cw / iw, ch / ih)   // contain-fit portrait for dismantle diagram
+          : Math.max(cw / iw, ch / ih);  // cover-fit landscape/desktop
+
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (cw - dw) * 0.5;
+        const dy = isPortrait ? (ch - dh) * 0.5 : (ch - dh) * 0.48;
+
+        this.ctx.drawImage(img, dx, dy, dw, dh);
+      }
       this.lastDrawnFrame = frameIdx;
     }
 
-    updateScroll() {
+    updateScroll(dt = 0.016) {
       if (!this.wrapper || !this.stage) return;
       const maxScroll = Math.max(1, this.wrapper.offsetHeight - this.stage.offsetHeight);
       const progress = clamp(-this.wrapper.getBoundingClientRect().top / maxScroll, 0, 1);
@@ -311,23 +598,41 @@
 
       if (prefersReducedMotion || !this.inView) return;
 
+      const isMobileHero = this.key === "hero" && window.innerWidth < 768;
+      let mappedProgress = progress;
+
+      if (isMobileHero) {
+        // Dedicate extra mobile scroll distance to framing and sapphire-blue glass installation
+        if (progress <= 0.25) {
+          mappedProgress = (progress / 0.25) * 0.30;
+        } else if (progress <= 0.85) {
+          mappedProgress = 0.30 + ((progress - 0.25) / 0.60) * 0.58;
+        } else {
+          mappedProgress = 0.88 + ((progress - 0.85) / 0.15) * 0.12;
+        }
+      }
+
       if (progress <= 0.001) {
         this.targetFrame = 0;
       } else if (progress >= 0.999) {
         this.targetFrame = this.cfg.count - 1;
       } else {
-        this.targetFrame = Math.round(progress * (this.cfg.count - 1));
+        this.targetFrame = Math.round(mappedProgress * (this.cfg.count - 1));
       }
 
       const diff = this.targetFrame - this.currentFrame;
       if (Math.abs(diff) < 0.05) {
         this.currentFrame = this.targetFrame;
+      } else if (isMobileHero) {
+        // Smooth 220ms time-based interpolation on mobile to prevent rapid-swipe frame jumps
+        const alpha = 1 - Math.exp(-Math.min(dt, 0.05) / 0.22);
+        this.currentFrame += diff * alpha;
       } else {
         this.currentFrame += diff * 0.15;
       }
 
       const rounded = clamp(Math.round(this.currentFrame), 0, this.cfg.count - 1);
-      this.prefetchNearby(rounded);
+      this.prefetchNearby(rounded, diff >= 0 ? 1 : -1);
       this.draw(rounded, false);
     }
   }
@@ -381,7 +686,6 @@
   /* ---------- Initialize Scene Controllers ---------- */
   const controllers = [
     new SceneController("hero", CFG.sequences.hero, updateHeroOverlay),
-    new SceneController("glass", CFG.sequences.glass, null),
     new SceneController("dismantle", CFG.sequences.dismantle, updateDismantleOverlay)
   ];
 
@@ -432,9 +736,12 @@
     }
 
     // Continuous rAF loop (only redraws when frame changes or canvas resizes)
-    function tick() {
+    let lastTick = performance.now();
+    function tick(now) {
+      const dt = Math.max(0.001, (now - lastTick) / 1000);
+      lastTick = now;
       for (const ctrl of controllers) {
-        ctrl.updateScroll();
+        ctrl.updateScroll(dt);
       }
       requestAnimationFrame(tick);
     }
@@ -452,14 +759,121 @@
       });
     }, { threshold: 0.25 });
 
-    document.querySelectorAll(".glass-overlay, .dismantle-title-wrap").forEach((el) => {
+    document.querySelectorAll(".dismantle-title-wrap").forEach((el) => {
       revealObs.observe(el);
     });
   } else {
-    document.querySelectorAll(".glass-overlay, .dismantle-title-wrap").forEach((el) => {
+    document.querySelectorAll(".dismantle-title-wrap").forEach((el) => {
       el.classList.add("is-revealed");
     });
   }
+
+  /* ---------- Section 3: Our Impact in Numbers Animation ---------- */
+  (function initImpactSection() {
+    const section = document.getElementById("impact");
+    if (!section) return;
+
+    const statCards = Array.from(section.querySelectorAll(".impact-card"));
+    const CIRCUMFERENCE = 2 * Math.PI * 70; // 439.82
+
+    function formatNumber(val, format, suffix) {
+      if (format === "compact") {
+        if (val >= 1000) {
+          const k = Math.floor(val / 1000);
+          return `${k}K${suffix}`;
+        }
+        return `${Math.floor(val)}${suffix}`;
+      } else if (format === "thousands") {
+        return `${Math.floor(val).toLocaleString()}${suffix}`;
+      }
+      return `${Math.floor(val)}${suffix}`;
+    }
+
+    function animateCounter(card, index) {
+      const numEl = card.querySelector(".impact-number");
+      const ringFill = card.querySelector(".impact-ring-fill");
+      if (!numEl) return;
+
+      const target = parseFloat(numEl.dataset.target || "100");
+      const format = numEl.dataset.format || "standard";
+      const suffix = numEl.dataset.suffix || "+";
+
+      const statCfg = (CFG.impactStatistics || [])[index] || {};
+      const strokeRatio = typeof statCfg.strokeRatio === "number" ? statCfg.strokeRatio : 0.9;
+
+      if (prefersReducedMotion) {
+        numEl.textContent = formatNumber(target, format, suffix);
+        if (ringFill) {
+          ringFill.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - strokeRatio));
+        }
+        return;
+      }
+
+      // Animate SVG circular ring stroke
+      if (ringFill) {
+        ringFill.style.strokeDasharray = String(CIRCUMFERENCE);
+        ringFill.style.strokeDashoffset = String(CIRCUMFERENCE);
+        const ringDelay = index * 140;
+        setTimeout(() => {
+          ringFill.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - strokeRatio));
+        }, ringDelay);
+      }
+
+      // Smooth requestAnimationFrame time-based counter (starts at 1, decelerates to target in 2500ms)
+      const duration = 2500;
+      let startTime = null;
+      const startValue = 1;
+
+      // Premium easeOutCubic deceleration
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function step(now) {
+        if (!startTime) startTime = now;
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutCubic(progress);
+
+        const current = Math.min(target, startValue + (target - startValue) * eased);
+        numEl.textContent = formatNumber(current, format, progress >= 1 ? suffix : "");
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          numEl.textContent = formatNumber(target, format, suffix);
+        }
+      }
+
+      const counterDelay = index * 140;
+      setTimeout(() => {
+        requestAnimationFrame(step);
+      }, counterDelay);
+    }
+
+    if (prefersReducedMotion) {
+      section.classList.add("is-in-view");
+      statCards.forEach((card, idx) => animateCounter(card, idx));
+      return;
+    }
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            section.classList.add("is-in-view");
+            statCards.forEach((card, idx) => animateCounter(card, idx));
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.35 });
+
+      observer.observe(section);
+    } else {
+      section.classList.add("is-in-view");
+      statCards.forEach((card, idx) => animateCounter(card, idx));
+    }
+  })();
 
   /* ---------- Section 5: Services Accordion & Tint Swatches ---------- */
   const confirmedServices = (CFG.services || []).filter((s) => s.confirmed);
@@ -825,19 +1239,25 @@
           return;
         }
 
+        if (submitBtn.disabled) return;
         submitBtn.disabled = true;
         submitLabel.textContent = "Sending...";
 
         try {
+          const rawPhone = document.getElementById("field-phone").value.trim().replace(/\D/g, "");
+          const mobileStr = rawPhone.length === 10 ? `+91${rawPhone}` : `+${rawPhone}`;
+          const tint = document.getElementById("field-tint").value.trim();
+          const email = document.getElementById("field-email").value.trim();
+          const baseMsg = document.getElementById("field-message").value.trim();
+          const extra = [baseMsg, tint ? `Glass Preference: ${tint}` : "", email ? `Email: ${email}` : ""].filter(Boolean).join(" | ");
+
           const payload = {
             name: document.getElementById("field-name").value.trim(),
-            phone: document.getElementById("field-phone").value.trim(),
-            email: document.getElementById("field-email").value.trim(),
+            mobile: mobileStr,
             location: document.getElementById("field-location").value.trim(),
-            service: document.getElementById("field-service").value.trim(),
-            tint: document.getElementById("field-tint").value.trim(),
-            message: document.getElementById("field-message").value.trim(),
-            submittedAt: new Date().toISOString()
+            purpose: document.getElementById("field-service").value.trim(),
+            details: extra,
+            company_website: hp ? hp.value.trim() : ""
           };
 
           const res = await fetch(contactCfg.enquiryEndpoint, {
@@ -846,21 +1266,230 @@
             body: JSON.stringify(payload)
           });
 
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || data.success !== true) {
+            throw new Error((data && data.error) || `HTTP ${res.status}`);
           }
 
           form.reset();
           statusEl.className = "form-status is-success";
-          statusEl.textContent = "Enquiry received. Star Exteriors will contact you to schedule a site discussion.";
+          statusEl.textContent = "Thank you for contacting Star Exteriors! Your enquiry has been received successfully. Our team will contact you shortly.";
         } catch (err) {
           statusEl.className = "form-status is-error";
-          statusEl.textContent = "Unable to submit right now. Please try again or use Copy Summary.";
+          statusEl.textContent = err.message || "Unable to submit right now. Please try again or use Copy Summary.";
         } finally {
           submitBtn.disabled = false;
           submitLabel.textContent = "Send Enquiry";
         }
       });
     }
+  })();
+
+  /* ---------- Architectural Glassmorphism Enquiry Popup (7s Auto-Open, Once Per Page Load) ---------- */
+  (function initEnquiryPopup() {
+    if (window.location.pathname.startsWith("/admin")) return;
+
+    const popupCfg = CFG.enquiryPopup || {};
+    const contactCfg = CFG.contact || {};
+    const backdrop = document.getElementById("enquiry-popup-backdrop");
+    const closeBtn = document.getElementById("popup-close-btn");
+    const continueBtn = document.getElementById("popup-continue-btn");
+    const purposeSelect = document.getElementById("popup-purpose");
+    const form = document.getElementById("popup-enquiry-form");
+    const formView = document.getElementById("popup-form-view");
+    const successView = document.getElementById("popup-success-view");
+    const submitBtn = document.getElementById("popup-submit-btn");
+    const submitText = document.getElementById("popup-submit-text");
+    const statusEl = document.getElementById("popup-status");
+    const refEl = document.getElementById("popup-ref-id");
+
+    if (!backdrop || !form) return;
+
+    // Populate Purpose of Work dropdown from config
+    if (purposeSelect) {
+      const purposes = Array.isArray(popupCfg.purposes) ? popupCfg.purposes : [];
+      purposeSelect.innerHTML = `<option value="">Select purpose of work</option>` +
+        purposes.map((p) => `<option value="${p}">${p}</option>`).join("");
+    }
+
+    const delayMs = typeof popupCfg.delayMs === "number" ? popupCfg.delayMs : 7000;
+    let savedScrollY = 0;
+    let isSubmitting = false;
+    let hasOpenedThisLoad = false;
+
+    function openPopup() {
+      if (hasOpenedThisLoad || !backdrop.hidden) return;
+      hasOpenedThisLoad = true;
+      savedScrollY = window.scrollY;
+      backdrop.hidden = false;
+      document.documentElement.classList.add("popup-open");
+      requestAnimationFrame(() => {
+        backdrop.classList.add("is-open");
+      });
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    }
+
+    function closePopup() {
+      backdrop.classList.remove("is-open");
+      setTimeout(() => {
+        backdrop.hidden = true;
+        document.documentElement.classList.remove("popup-open");
+        window.scrollTo(0, savedScrollY);
+      }, prefersReducedMotion ? 0 : 400);
+    }
+
+    function showConfirmationToast(enquiryId, submittedAtIst) {
+      const existing = document.getElementById("star-enquiry-toast");
+      if (existing) existing.remove();
+
+      const toast = document.createElement("div");
+      toast.id = "star-enquiry-toast";
+      toast.className = "popup-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+
+      const refLine = enquiryId ? `<div class="popup-toast-meta">Enquiry ID: ${enquiryId}${submittedAtIst ? ` · ${submittedAtIst}` : ""}</div>` : "";
+      toast.innerHTML = `
+        <div class="popup-toast-body">
+          <strong>Enquiry Received</strong>
+          <p>Thank you for contacting Star Exteriors! Our team will contact you shortly.</p>
+          ${refLine}
+        </div>
+        <button type="button" class="popup-toast-close" aria-label="Dismiss confirmation">&times;</button>
+      `;
+      document.body.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add("is-visible"));
+
+      const dismiss = () => {
+        toast.classList.remove("is-visible");
+        setTimeout(() => toast.remove(), 300);
+      };
+      toast.querySelector(".popup-toast-close").addEventListener("click", dismiss);
+      setTimeout(dismiss, 9000);
+    }
+
+    setTimeout(openPopup, delayMs);
+
+    if (closeBtn) closeBtn.addEventListener("click", closePopup);
+    if (continueBtn) continueBtn.addEventListener("click", closePopup);
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closePopup();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !backdrop.hidden) {
+        closePopup();
+      }
+    });
+
+    function setErr(id, msg) {
+      const el = document.getElementById(`popup-error-${id}`);
+      if (el) el.textContent = msg;
+    }
+
+    function validatePopup() {
+      let ok = true;
+      const name = document.getElementById("popup-name").value.trim();
+      const phoneDigits = document.getElementById("popup-phone").value.replace(/\D/g, "");
+      const location = document.getElementById("popup-location").value.trim();
+      const purpose = purposeSelect ? purposeSelect.value.trim() : "";
+
+      setErr("name", name.length >= 2 ? "" : "Please enter your full name.");
+      if (name.length < 2) ok = false;
+
+      const phoneOk = /^[6-9]\d{9}$/.test(phoneDigits);
+      setErr("phone", phoneOk ? "" : "Enter a valid 10-digit Indian mobile number.");
+      if (!phoneOk) ok = false;
+
+      setErr("location", location.length >= 2 ? "" : "Please enter your area or city.");
+      if (location.length < 2) ok = false;
+
+      setErr("purpose", purpose ? "" : "Please select purpose of work.");
+      if (!purpose) ok = false;
+
+      return ok;
+    }
+
+    async function submitPopupForm() {
+      if (isSubmitting) return;
+      if (statusEl) { statusEl.hidden = true; statusEl.innerHTML = ""; }
+
+      const hp = document.getElementById("popup-hp");
+      if (hp && hp.value.trim() !== "") return;
+
+      if (!validatePopup()) return;
+
+      const endpoint = (contactCfg.enquiryEndpoint || "").trim();
+      if (!endpoint) {
+        if (statusEl) {
+          statusEl.hidden = false;
+          const callLink = contactCfg.phone
+            ? `<a class="popup-status-btn" href="tel:${contactCfg.phone}">Call ${contactCfg.phoneDisplay || contactCfg.phone}</a>`
+            : "";
+          statusEl.innerHTML = `
+            <div>Online enquiry endpoint is not configured yet. No submission was sent.</div>
+            <div class="popup-status-actions">
+              <button type="button" class="popup-status-btn" id="popup-retry-btn">Retry</button>
+              ${callLink}
+            </div>
+          `;
+          const retry = document.getElementById("popup-retry-btn");
+          if (retry) retry.addEventListener("click", submitPopupForm);
+        }
+        return;
+      }
+
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitText) submitText.textContent = "SUBMITTING...";
+
+      const phoneDigits = document.getElementById("popup-phone").value.replace(/\D/g, "");
+      const payload = {
+        name: document.getElementById("popup-name").value.trim(),
+        mobile: "+91" + phoneDigits,
+        location: document.getElementById("popup-location").value.trim(),
+        purpose: purposeSelect.value.trim(),
+        details: document.getElementById("popup-details").value.trim(),
+        company_website: hp ? hp.value.trim() : ""
+      };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || data.success !== true) {
+          throw new Error((data && data.error) || `HTTP ${res.status}`);
+        }
+
+        form.reset();
+        closePopup();
+        showConfirmationToast(data.enquiryId || "", data.submittedAtIst || "");
+      } catch (err) {
+        if (statusEl) {
+          statusEl.hidden = false;
+          statusEl.innerHTML = `
+            <div>${err.message || "Unable to send your enquiry right now. Please try again."}</div>
+            <div class="popup-status-actions">
+              <button type="button" class="popup-status-btn" id="popup-retry-btn">Retry Submission</button>
+            </div>
+          `;
+          const retry = document.getElementById("popup-retry-btn");
+          if (retry) retry.addEventListener("click", submitPopupForm);
+        }
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitText) submitText.textContent = "REQUEST A FREE QUOTE";
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitPopupForm();
+    });
   })();
 })();
